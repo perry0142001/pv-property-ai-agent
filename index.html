@@ -610,6 +610,16 @@ function safe(value) {
 
 }
 
+// SEND REQUEST WITH ACCESS CODE
+async function callAI(options) {
+  let code = localStorage.getItem("pvcode") || (prompt("Enter access code") || "").trim();
+  options.headers["x-access-code"] = encodeURIComponent(code);
+  const response = await fetch("/api/chat", options);
+  if (response.status === 401) localStorage.removeItem("pvcode");
+  else localStorage.setItem("pvcode", code);
+  return response;
+}
+
 // CONNECT TO GROQ AI BACKEND
 async function askAI() {
 
@@ -631,7 +641,7 @@ async function askAI() {
 
   try {
 
-    const response = await fetch("/api/chat", {
+    const response = await callAI({
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -682,7 +692,7 @@ async function makePost() {
 
   try {
 
-    const response = await fetch("/api/chat", {
+    const response = await callAI({
       method: "POST",
       headers: {
         "Content-Type": "application/json"
