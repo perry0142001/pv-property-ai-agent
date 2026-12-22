@@ -555,7 +555,7 @@ Delete
 
 // FOLLOW-UP LIST
 
-const today=new Date().toISOString().split("T")[0];
+const today=new Date().toLocaleDateString("en-CA"); // local date
 
 const upcoming=leads.filter(x=>
 x.followDate &&
@@ -569,4 +569,159 @@ upcoming.map(x=>`
 
 <div class="lead">
 
-<b>${safe(x
+<b>${safe(x.name)}</b>
+<p>📞 ${safe(x.phone)}</p>
+<p>📅 ${safe(x.followDate)}</p>
+<p>📝 ${safe(x.notes)}</p>
+
+<div class="small-buttons">
+<button class="green" onclick="whatsapp('${safe(x.phone)}')">WhatsApp</button>
+<button onclick="editLead('${safe(x.id)}')">Edit</button>
+</div>
+
+</div>
+
+`).join("") || "<p>No follow-ups due today.</p>";
+
+// REPORTS
+
+const count=(key,value)=>leads.filter(x=>x[key]===value).length;
+
+document.getElementById("total").innerText=leads.length;
+document.getElementById("buyers").innerText=count("type","Buyer");
+document.getElementById("sellers").innerText=count("type","Seller");
+document.getElementById("newCount").innerText=count("status","New");
+document.getElementById("visits").innerText=count("status","Site Visit");
+document.getElementById("closed").innerText=count("status","Closed");
+
+}
+
+// SAFE TEXT
+
+function safe(value) {
+
+  return String(value || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+}
+
+// CONNECT TO GROQ AI BACKEND
+async function askAI() {
+
+  const message = document
+    .getElementById("question").value.trim();
+
+  const output = document.getElementById("aiReply");
+  const button = document.getElementById("aiButton");
+
+  if (!message) {
+    alert("Please enter your property question");
+    return;
+  }
+
+  output.classList.remove("hidden");
+  output.innerText = "🤖 PV Property AI is thinking...";
+
+  button.disabled = true;
+
+  try {
+
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI connection failed");
+    }
+
+    output.innerText = data.reply;
+
+  } catch (error) {
+
+    output.innerText =
+      "AI Error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+}
+
+// FACEBOOK POST GENERATOR
+async function makePost() {
+
+  const details = document.getElementById("post").value.trim();
+
+  const output = document.getElementById("postResult");
+  const button = document.getElementById("postButton");
+
+  if (!details) {
+    alert("Please enter property details");
+    return;
+  }
+
+  output.classList.remove("hidden");
+  output.innerText = "Preparing your Facebook advertisement...";
+
+  button.disabled = true;
+
+  try {
+
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message:
+          "Prepare an attractive Gujarati Facebook property advertisement using these details. Do not invent missing facts. Include a strong headline, property details, location, CTA, PV Property contact 7984667329, Reference by PV Property and Brokerage applicable. Details: " + details
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI connection failed");
+    }
+
+    output.innerText = data.reply;
+
+  } catch (error) {
+
+    output.innerText = "Error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+}
+
+// START
+update();
+
+</script>
+
+</body>
+</html>
+
+
+
+
+
