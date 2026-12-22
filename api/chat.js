@@ -5,6 +5,16 @@ export default async function handler(req, res) {
     });
   }
 
+  const accessCode = process.env.APP_ACCESS_CODE;
+
+  if (!accessCode) {
+    return res.status(500).json({ error: "APP_ACCESS_CODE is missing" });
+  }
+
+  if (req.headers["x-access-code"] !== accessCode) {
+    return res.status(401).json({ error: "Wrong access code" });
+  }
+
   try {
     const apiKey = process.env.GROQ_API_KEY;
 
@@ -20,6 +30,10 @@ export default async function handler(req, res) {
       return res.status(400).json({
         error: "Please enter a message"
       });
+    }
+
+    if (message.length > 2000) {
+      return res.status(400).json({ error: "Message is too long" });
     }
 
     const systemPrompt = `
